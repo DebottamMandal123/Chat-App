@@ -8,13 +8,26 @@ import { useAuthStore } from "./store/useAuthStore"
 import { useEffect } from "react"
 import { Loader2Icon } from "lucide-react"
 import { Toaster } from "./components/ui/sonner"
+import { useChatStore } from "./store/useChatStore"
 
 function App() {
   const { authUser, checkAuth, isCheckingAuth } = useAuthStore();
+  const { subscribeToSocketEvents, unsubscribeFromSocketEvents } = useChatStore();
 
   useEffect(() => {
     checkAuth()
   }, [])
+
+  useEffect(() => {
+    if (!authUser) {
+      unsubscribeFromSocketEvents();
+      return;
+    }
+
+    subscribeToSocketEvents();
+
+    return () => unsubscribeFromSocketEvents();
+  }, [authUser, subscribeToSocketEvents, unsubscribeFromSocketEvents])
 
   console.log({ authUser })
 

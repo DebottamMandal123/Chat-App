@@ -1,54 +1,67 @@
+import { CheckCircle2, MessageCircle, ShieldCheck } from 'lucide-react'
 import React from 'react'
 
+const previewMessages = [
+  { author: 'Aarav', text: 'Design review moved to 4:30.', time: '2m' },
+  { author: 'Mira', text: 'Sending the final mock now.', time: '8m' },
+  { author: 'Dev', text: 'The release checklist is done.', time: '12m' },
+]
+
 const AuthImagePattern: React.FC = () => {
-  const users = [
-    { name: "Alex", avatar: "👨‍💻", status: "online" },
-    { name: "Sarah", avatar: "👩‍🎨", status: "online" },
-    { name: "Mike", avatar: "👨‍🚀", status: "offline" },
-    { name: "Emma", avatar: "👩‍💼", status: "online" },
-    { name: "John", avatar: "👨‍🔬", status: "offline" },
-    { name: "Lisa", avatar: "👩‍🏫", status: "online" },
-    { name: "David", avatar: "👨", status: "online" },
-    { name: "Anna", avatar: "👩‍🎤", status: "offline" },
-    { name: "Tom", avatar: "👨‍🍳", status: "online" }
-  ];
-
-  const getAnimationClass = (index: number) => {
-    if ([0, 2, 4, 6, 8].includes(index)) {
-      return 'animate-pulse';
-    }
-    return 'animate-pulse [animation-delay:2s]';
-  };
-
   return (
-    <div className='hidden lg:flex flex-col justify-center items-center p-12 bg-gray-900 text-white relative overflow-hidden'>
-      <div className='absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900'></div>
-      <div className='absolute top-10 right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-xl'></div>
-      <div className='absolute bottom-10 left-10 w-24 h-24 bg-blue-500/10 rounded-full blur-xl'></div>
-      <div className='relative z-10 w-full max-w-md'>
-        <div className='grid grid-cols-3 gap-4 mb-12'>
-          {users.map((user, index) => (
-            <div key={index} className={`bg-gray-800/50 backdrop-blur-sm rounded-xl p-4 border border-gray-700/50 hover:bg-gray-700/50 transition-all duration-400 group ${getAnimationClass(index)}`}>
-              <div className='flex flex-col items-center text-center'>
-                <div className='w-12 h-12 bg-gray-700 rounded-xl flex items-center justify-center text-2xl mb-2 group-hover:scale-110 transition-transform duration-300'>
-                  {user.avatar}
-                </div>
-                <h3 className='text-sm font-medium text-gray-200 mb-1'>{user.name}</h3>
-                <div className={`w-2 h-2 rounded-full ${user.status === 'online' ? 'bg-green-400' : 'bg-gray-500'}`}></div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className='text-center'>
-          <h2 className='text-2xl font-bold text-white mb-4'>Join our community</h2>
-          <p className='text-gray-400 leading-relaxed'>
-            Connect with friends, share moments, and stay in touch with your loved ones.
+    <aside className='hidden min-h-screen flex-col justify-between border-l border-slate-200 bg-white p-10 text-slate-950 lg:flex'>
+      <div>
+        <div className='max-w-lg'>
+          <h2 className='text-4xl font-semibold leading-tight tracking-normal text-slate-950'>
+            Clean messaging for focused conversations.
+          </h2>
+          <p className='mt-4 text-base leading-7 text-slate-600'>
+            Minimal interface, realtime presence, and a foundation for images, GIFs, emoji, and reactions.
           </p>
         </div>
       </div>
-      <div className='absolute top-1/4 right-1/4 w-2 h-2 bg-amber-400 rounded-full animate-pulse'></div>
-      <div className='absolute bottom-1/3 left-1/4 w-1 h-1 bg-blue-400 rounded-full animate-pulse delay-1000'></div>
-    </div>
+
+      <div className='space-y-3'>
+        <div className='rounded-lg border border-slate-200 bg-[#f8fafc] p-4'>
+          <div className='mb-4 flex items-center justify-between'>
+            <div className='flex items-center gap-3'>
+              <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-white'>
+                <MessageCircle className='h-5 w-5' />
+              </div>
+              <div>
+                <p className='text-sm font-semibold text-slate-950'>Product launch</p>
+                <p className='text-xs text-slate-500'>3 active members</p>
+              </div>
+            </div>
+            <span className='rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700'>Online</span>
+          </div>
+          <div className='space-y-2'>
+            {previewMessages.map((message) => (
+              <div key={message.author} className='rounded-md border border-slate-200 bg-white px-3 py-2'>
+                <div className='flex items-center justify-between text-xs'>
+                  <span className='font-semibold text-slate-700'>{message.author}</span>
+                  <span className='text-slate-400'>{message.time}</span>
+                </div>
+                <p className='mt-1 text-sm text-slate-600'>{message.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className='grid grid-cols-2 gap-3'>
+          <div className='rounded-lg border border-slate-200 bg-[#f8fafc] p-4'>
+            <ShieldCheck className='h-5 w-5 text-slate-700' />
+            <p className='mt-3 text-sm font-semibold text-slate-950'>Secure sessions</p>
+            <p className='mt-1 text-xs leading-5 text-slate-500'>Cookie-based auth with server-verified sockets.</p>
+          </div>
+          <div className='rounded-lg border border-slate-200 bg-[#f8fafc] p-4'>
+            <CheckCircle2 className='h-5 w-5 text-slate-700' />
+            <p className='mt-3 text-sm font-semibold text-slate-950'>Realtime ready</p>
+            <p className='mt-1 text-xs leading-5 text-slate-500'>Presence, typing, and delivery hooks are already in place.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
   )
 }
 

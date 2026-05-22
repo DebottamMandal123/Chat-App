@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios from "axios"
+import api from "@/lib/api"
+import { connectSocket, disconnectSocket } from "@/lib/socket"
 import { toast } from "sonner"
 import { create } from "zustand"
 
 interface SignupUserData {
     fullName: string,
     email: string,
+    phoneNumber?: string,
     password: string,
     confirmPassword: string
 }
@@ -18,6 +20,7 @@ interface LoginUserData {
 interface AuthUser {
     _id: string,
     email: string,
+    phoneNumber: string,
     fullName: string,
     profilePic: string,
     createdAt: string,
@@ -47,10 +50,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
     isCheckingAuth: true,
     checkAuth: async () => {
         try {
-            const res = await axios.get("http://localhost:3000/api/auth/check", {
-                withCredentials: true
-            })
+            const res = await api.get("/auth/check")
             set({ authUser: res.data })
+            connectSocket()
         }
         catch(err) {
             set({ authUser: null })
@@ -63,12 +65,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
     signup: async (userData: SignupUserData) => {
         set({ isSigningUp: true })
         try {
-            const res = await axios.post("http://localhost:3000/api/auth/signup", userData, {
-                withCredentials: true
-            })
+            const res = await api.post("/auth/signup", userData)
             
             console.log("Sign up successful ", res.data);
             set({ authUser: res.data })
+            connectSocket()
             toast("Account created successfully")
             return res.data
         }
@@ -85,12 +86,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
     login: async (userData: LoginUserData) => {
         set({ isLoggingIn: true })
         try {
-            const res = await axios.post("http://localhost:3000/api/auth/login", userData, {
-                withCredentials: true
-            })
+            const res = await api.post("/auth/login", userData)
             
             console.log("Log in successful ", res.data);
             set({ authUser: res.data })
+            connectSocket()
             toast("Logged in successfully")
             return res.data
         }
@@ -107,9 +107,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
     logout: async () => {
         set({ isLoggingOut: true })
         try {
-            await axios.post("http://localhost:3000/api/auth/logout", {
-                withCredentials: true
-            })
+            await api.post("/auth/logout")
+            disconnectSocket()
             set({ authUser: null })
             toast("User logged out successfully");
         }
@@ -125,11 +124,10 @@ export const useAuthStore = create<AuthStore>((set) => ({
     updateProfile: async (profilePic: FormData) => {
         set({ isUpdatingProfile: true })
         try {
-            const res = await axios.put("http://localhost:3000/api/auth/update-profile", profilePic, {
+            const res = await api.put("/auth/update-profile", profilePic, {
                 headers: {
                     'Content-Type': 'multipart/form-data'
-                }, 
-                withCredentials: true
+                }
             })
             set({ authUser: res.data.updatedUser })
             toast("Profile updated successfully")

@@ -5,7 +5,7 @@ import ChatInput from './ChatInput';
 
 const ChatContainer: React.FC = () => {
   return (
-    <div className='flex flex-col h-full w-full bg-gray-900'>
+    <div className='flex h-full w-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm'>
       <ChatHeader />
       <ChatBody />
       <ChatInput />

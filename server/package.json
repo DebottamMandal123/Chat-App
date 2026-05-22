@@ -5,7 +5,12 @@
   "main": "index.js",
   "scripts": {
     "server": "ts-node server.ts",
-    "dev": "nodemon --exec ts-node server.ts"
+    "dev": "ts-node-dev --respawn --transpile-only server.ts",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "db:seed": "ts-node prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
@@ -13,6 +18,7 @@
   "dependencies": {
     "@types/multer": "^1.4.12",
     "@types/ws": "^8.18.1",
+    "@prisma/client": "^6.8.2",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.6.1",
     "cookie-parser": "^1.4.7",
@@ -20,8 +26,8 @@
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.14.3",
     "multer": "^2.0.0",
+    "socket.io": "^4.8.1",
     "ws": "^8.18.2"
   },
   "devDependencies": {
@@ -30,8 +36,8 @@
     "@types/cors": "^2.8.18",
     "@types/express": "^5.0.1",
     "@types/jsonwebtoken": "^9.0.9",
-    "@types/mongoose": "^5.11.97",
     "@types/node": "^22.15.18",
+    "prisma": "^6.8.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.8.3"
   }

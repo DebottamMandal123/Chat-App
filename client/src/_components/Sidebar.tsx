@@ -1,168 +1,209 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { User, LogOut, MessageSquare, X, Search } from 'lucide-react';
-import { useAuthStore } from '@/store/useAuthStore';
-import { useChatStore } from '@/store/useChatStore';
+import React, { useEffect, useMemo, useState } from 'react'
+import { Contact, LogOut, MessageSquare, Search, Settings, User, UserPlus, X } from 'lucide-react'
+import { useAuthStore } from '@/store/useAuthStore'
+import { useChatStore, type User as ChatUser } from '@/store/useChatStore'
 
-interface ChatUser {
-  _id: string,
-  email: string,
-  fullName: string,
-  profilePic: string,
-  createdAt: string,
-  updatedAt: string
-}
+const avatarFallback = '/avatar.png'
 
 const ContactItem = ({
   user,
   onClick,
   isSelected,
+  isOnline,
 }: {
-  user: ChatUser;
-  onClick: (user: ChatUser) => void;
-  isSelected: boolean;
+  user: ChatUser
+  onClick: (user: ChatUser) => void
+  isSelected: boolean
+  isOnline: boolean
 }) => (
-  <div
-    className={`flex items-center p-2 rounded-lg cursor-pointer transition-colors duration-200 ${
-      isSelected ? 'bg-gray-600/40 hover:bg-gray-600/50 border' : 'hover:bg-gray-700'
+  <button
+    className={`group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors ${
+      isSelected ? 'bg-slate-950 text-white' : 'text-slate-700 hover:bg-slate-100'
     }`}
     onClick={() => onClick(user)}
   >
-    <img src={user.profilePic} alt={user.fullName} className="w-10 h-10 rounded-full mr-3 object-cover" />
-    <div>
-      <p className="text-gray-100 text-sm font-medium">{user.fullName}</p>
-      <p className="text-gray-400 text-xs">Offline</p>
+    <div className='relative h-11 w-11 shrink-0'>
+      <img src={user.profilePic || avatarFallback} alt={user.fullName} className='h-11 w-11 rounded-lg object-cover' />
+      <span className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 ${isSelected ? 'border-slate-950' : 'border-white'} ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
     </div>
-  </div>
-);
+    <div className='min-w-0 flex-1'>
+      <div className='flex items-center justify-between gap-2'>
+        <p className='truncate text-sm font-semibold'>{user.fullName}</p>
+        <span className={`text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>{isOnline ? 'now' : ''}</span>
+      </div>
+      <p className={`mt-0.5 truncate text-xs ${isSelected ? 'text-slate-300' : isOnline ? 'text-emerald-600' : 'text-slate-400'}`}>
+        {isOnline ? 'Online' : 'Offline'}
+      </p>
+    </div>
+  </button>
+)
 
 const Sidebar: React.FC = () => {
-  const { logout } = useAuthStore();
-  const { users, getUsers, isUsersLoading, selectedUser, setSelectedUser } = useChatStore();
-
-  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const { authUser, logout } = useAuthStore()
+  const { users, getUsers, lookupContactsByPhoneNumbers, isUsersLoading, selectedUser, setSelectedUser, onlineUserIds } = useChatStore()
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false)
+  const [showContactsDialog, setShowContactsDialog] = useState(false)
+  const [phoneNumbersText, setPhoneNumbersText] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    getUsers();
-  }, [getUsers]);
+    getUsers()
+  }, [getUsers])
 
   const filteredContacts = useMemo(() => {
-    const sourceContacts = users;
-
-    if (!searchQuery) {
-      return sourceContacts;
-    }
-    const lowerCaseQuery = searchQuery.toLowerCase();
-    return sourceContacts.filter(contact =>
-      contact.fullName.toLowerCase().includes(lowerCaseQuery)
-    );
-  }, [searchQuery, users]);
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return users
+    return users.filter((contact) => contact.fullName.toLowerCase().includes(query) || contact.email.toLowerCase().includes(query))
+  }, [searchQuery, users])
 
   const handleLogoutClick = () => {
-    logout();
-    setShowLogoutDialog(false);
-  };
+    logout()
+    setShowLogoutDialog(false)
+  }
 
-  const handleProfileClick = () => {
-    window.location.href = "/profile";
-  };
+  const handleFindContacts = async () => {
+    const phoneNumbers = phoneNumbersText
+      .split(/[\n,]/)
+      .map((value) => value.trim())
+      .filter(Boolean)
+
+    await lookupContactsByPhoneNumbers(phoneNumbers)
+    setShowContactsDialog(false)
+  }
+
+  const isEmptyBecauseNoUsers = !isUsersLoading && users.length === 0
+  const isEmptyBecauseSearch = !isUsersLoading && users.length > 0 && filteredContacts.length === 0
 
   return (
-    <div className="w-96 bg-gray-800 text-white flex flex-col h-screen border-r border-gray-700">
-      <div className="p-4">
-        <div className="text-lg font-semibold flex items-center text-gray-200 gap-3">
-          <div className='w-6 h-6 rounded-md bg-gradient-to-br from-[#ff4e50] to-[#f9d423] flex items-center justify-center transition-all duration-300 shadow-lg shadow-gray-800/30 group-hover:shadow-gray-900/50 group-hover:scale-105'>
-            <MessageSquare className='w-4 h-4 text-white' />
+    <aside className='flex h-screen w-[360px] shrink-0 flex-col border-r border-slate-200 bg-white max-md:w-[92px]'>
+      <div className='border-b border-slate-200 p-4'>
+        <div className='flex items-center justify-between gap-3'>
+          <div className='flex items-center gap-3'>
+            <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-white'>
+              <MessageSquare className='h-5 w-5' />
+            </div>
+            <div className='max-md:hidden'>
+              <p className='text-sm font-semibold text-slate-950'>MessageHub</p>
+              <p className='text-xs text-slate-500'>1-to-1 chat</p>
+            </div>
           </div>
-          MessageHub
+          <button onClick={() => window.location.href = '/profile'} className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 max-md:hidden' aria-label='Open profile'>
+            <Settings className='h-5 w-5' />
+          </button>
         </div>
-        <div className="relative mt-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+
+        <div className='relative mt-4 max-md:hidden'>
+          <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
           <input
-            type="text"
-            placeholder="Search people..."
+            type='text'
+            placeholder='Search people'
             value={searchQuery}
             spellCheck={false}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-lg bg-gray-700 text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent border border-gray-600 transition-colors duration-200"
+            className='h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none transition focus:border-slate-400 focus:bg-white'
           />
         </div>
+        <button onClick={() => setShowContactsDialog(true)} className='mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 max-md:hidden'>
+          <Contact className='h-4 w-4' />
+          Find phone contacts
+        </button>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
+
+      <div className='min-h-0 flex-1 overflow-y-auto p-3'>
         {isUsersLoading ? (
-          <p className="text-gray-400 text-center py-4">Loading contacts...</p>
+          <p className='px-3 py-4 text-center text-sm text-slate-400 max-md:hidden'>Loading contacts...</p>
         ) : filteredContacts.length > 0 ? (
-          filteredContacts.map((contact) => (
-            <ContactItem
-              key={contact._id}
-              user={contact}
-              onClick={setSelectedUser}
-              isSelected={selectedUser?._id === contact._id}
-            />
-          ))
+          <div className='space-y-1'>
+            {filteredContacts.map((contact) => (
+              <ContactItem
+                key={contact._id}
+                user={contact}
+                onClick={setSelectedUser}
+                isSelected={selectedUser?._id === contact._id}
+                isOnline={onlineUserIds.includes(contact._id)}
+              />
+            ))}
+          </div>
+        ) : isEmptyBecauseNoUsers ? (
+          <div className='mx-1 mt-8 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center max-md:hidden'>
+            <div className='mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-white text-slate-500'>
+              <UserPlus className='h-5 w-5' />
+            </div>
+            <p className='mt-3 text-sm font-semibold text-slate-700'>No people yet</p>
+            <p className='mt-1 text-xs leading-5 text-slate-500'>
+              Create another account in a private window, or run the demo seed command to add test users.
+            </p>
+          </div>
+        ) : isEmptyBecauseSearch ? (
+          <p className='px-3 py-4 text-center text-sm text-slate-400 max-md:hidden'>No matching people.</p>
         ) : (
-          <p className="text-gray-400 text-center py-4">No contacts found.</p>
+          <p className='px-3 py-4 text-center text-sm text-slate-400 max-md:hidden'>No contacts found.</p>
         )}
       </div>
-      <div className="p-4 border-t border-gray-700">
-        <button
-          onClick={handleProfileClick}
-          className="w-full flex items-center p-2 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors duration-200 text-gray-100 text-sm font-medium mb-2"
-        >
-          <User className="w-5 h-5 mr-3 text-amber-400" />
-          Profile
-        </button>
-        <button
-          onClick={() => setShowLogoutDialog(true)}
-          className="w-full flex items-center p-2 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors duration-200 text-gray-100 text-sm font-medium"
-        >
-          <LogOut className="w-5 h-5 mr-3 text-amber-400" />
-          Logout
-        </button>
+
+      <div className='border-t border-slate-200 p-3'>
+        <div className='mb-3 flex items-center gap-3 rounded-lg bg-slate-50 p-3 max-md:justify-center'>
+          <img src={authUser?.profilePic || avatarFallback} alt={authUser?.fullName || 'Profile'} className='h-10 w-10 rounded-lg object-cover' />
+          <div className='min-w-0 flex-1 max-md:hidden'>
+            <p className='truncate text-sm font-semibold text-slate-950'>{authUser?.fullName}</p>
+            <p className='truncate text-xs text-slate-500'>{authUser?.email}</p>
+          </div>
+        </div>
+        <div className='grid grid-cols-2 gap-2 max-md:grid-cols-1'>
+          <button onClick={() => window.location.href = '/profile'} className='flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50' aria-label='Profile'>
+            <User className='h-4 w-4' />
+            <span className='max-md:hidden'>Profile</span>
+          </button>
+          <button onClick={() => setShowLogoutDialog(true)} className='flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50' aria-label='Logout'>
+            <LogOut className='h-4 w-4' />
+            <span className='max-md:hidden'>Logout</span>
+          </button>
+        </div>
       </div>
+
       {showLogoutDialog && (
-        <div className='fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200'>
-          <div className='bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl border border-slate-700/50 animate-in zoom-in-95 duration-200'>
-            <div className='flex justify-end mb-4'>
-              <button
-                onClick={() => setShowLogoutDialog(false)}
-                className='text-gray-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-slate-700/50 cursor-pointer'
-              >
-                <X className='w-5 h-5' />
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm'>
+          <div className='w-full max-w-sm rounded-lg border border-slate-200 bg-white p-5 shadow-xl'>
+            <div className='mb-4 flex items-center justify-between'>
+              <h3 className='text-lg font-semibold text-slate-950'>Log out?</h3>
+              <button onClick={() => setShowLogoutDialog(false)} className='rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700' aria-label='Close'>
+                <X className='h-5 w-5' />
               </button>
             </div>
-            <div className='flex justify-center mb-6'>
-              <div className='w-16 h-16 rounded-full bg-red-900/30 flex items-center justify-center border border-red-800/50'>
-                <LogOut className='w-8 h-8 text-red-400' />
-              </div>
-            </div>
-            <div className='text-center mb-8'>
-              <h3 className='text-xl font-bold text-white mb-2'>
-                Confirm Logout
-              </h3>
-              <p className='text-gray-300 leading-relaxed'>
-                Are you sure you want to log out? You'll need to log in again to access your messages.
-              </p>
-            </div>
-            <div className='flex gap-3'>
-              <button
-                onClick={() => setShowLogoutDialog(false)}
-                className='flex-1 px-4 py-3 rounded-lg bg-slate-700/50 hover:bg-slate-600/50 text-white font-medium transition-all duration-200 border border-slate-600/50 hover:border-slate-500/50 cursor-pointer'
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleLogoutClick}
-                className='flex-1 px-4 py-3 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-all duration-200 shadow-lg shadow-red-900/20 cursor-pointer'
-              >
-                Yes, Log Out
-              </button>
+            <p className='text-sm leading-6 text-slate-500'>You will need to sign in again to continue messaging.</p>
+            <div className='mt-6 flex gap-2'>
+              <button onClick={() => setShowLogoutDialog(false)} className='h-10 flex-1 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50'>Cancel</button>
+              <button onClick={handleLogoutClick} className='h-10 flex-1 rounded-lg bg-red-600 text-sm font-medium text-white hover:bg-red-700'>Log out</button>
             </div>
           </div>
         </div>
       )}
-    </div>
-  );
-};
 
-export default Sidebar;
+      {showContactsDialog && (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm'>
+          <div className='w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-xl'>
+            <div className='mb-4 flex items-center justify-between'>
+              <h3 className='text-lg font-semibold text-slate-950'>Find contacts</h3>
+              <button onClick={() => setShowContactsDialog(false)} className='rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700' aria-label='Close'>
+                <X className='h-5 w-5' />
+              </button>
+            </div>
+            <p className='text-sm leading-6 text-slate-500'>Paste phone numbers from your contacts. Put one number per line or separate them with commas.</p>
+            <textarea
+              value={phoneNumbersText}
+              onChange={(e) => setPhoneNumbersText(e.target.value)}
+              placeholder={'+91 98765 43210\n+1 555 0100'}
+              className='mt-4 min-h-32 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-950 outline-none focus:border-slate-400 focus:bg-white'
+            />
+            <div className='mt-5 flex gap-2'>
+              <button onClick={() => setShowContactsDialog(false)} className='h-10 flex-1 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50'>Cancel</button>
+              <button onClick={handleFindContacts} className='h-10 flex-1 rounded-lg bg-slate-950 text-sm font-medium text-white hover:bg-slate-800'>Find contacts</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </aside>
+  )
+}
+
+export default Sidebar

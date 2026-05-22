@@ -1,32 +1,67 @@
 import { Response } from "express";
 import { CustomRequest } from "../types/CustomReqest";
 import cloudinary from "../utils/cloudinary";
-import Message from "../models/message.model";
+import { emitToUser } from "../socket/socket";
+import { createDirectMessage, MessageAttachmentInput } from "../services/message.service";
 
 export const sendMessages = async (req: CustomRequest, res: Response) => {
     try {
-        const { text, image } = req.body;
-        const senderId = req.user._id;
+        const { text, image, clientMessageId, attachments } = req.body;
+        const attachment = req.file;
+        const senderId = req.user!.id;
         const receiverId = req.params.id;
 
-        let imageURL
+        let imageURL: string | undefined;
+        const attachmentInputs: MessageAttachmentInput[] = Array.isArray(attachments) ? attachments : [];
+
         if (image) {
             const uploadImage = cloudinary.uploader.upload(image);
             imageURL = (await uploadImage).secure_url;
         }
 
-        const newMessage = new Message({
+        if (attachment) {
+            const dataUri = `data:${attachment.mimetype};base64,${attachment.buffer.toString("base64")}`;
+            const uploadResult = await cloudinary.uploader.upload(dataUri, {
+                resource_type: "auto",
+                folder: "chat-app/messages"
+            });
+
+            attachmentInputs.push({
+                type: attachment.mimetype.startsWith("image/") ? "IMAGE" : "FILE",
+                url: uploadResult.secure_url,
+                provider: "cloudinary",
+                providerAssetId: uploadResult.public_id,
+                resourceType: uploadResult.resource_type,
+                format: uploadResult.format,
+                sizeBytes: attachment.size,
+                width: uploadResult.width,
+                height: uploadResult.height,
+                originalName: attachment.originalname,
+                metadata: {
+                    originalName: attachment.originalname,
+                    mimeType: attachment.mimetype
+                }
+            });
+        }
+
+        if (imageURL) {
+            attachmentInputs.push({
+                type: "IMAGE",
+                url: imageURL,
+                provider: "cloudinary"
+            });
+        }
+
+        const clientMessage = await createDirectMessage({
             senderId,
             receiverId,
             text,
-            image: imageURL
-        })
+            clientMessageId,
+            attachments: attachmentInputs
+        });
+        emitToUser(receiverId, "message:new", clientMessage);
 
-        await newMessage.save()
-
-        // add socket.io for real time functionality
-
-        res.status(201).json(newMessage)
+        res.status(201).json(clientMessage)
     }
     catch(err) {
         console.error("Error sending messages ", err);

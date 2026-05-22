@@ -1,32 +1,34 @@
-import ChatContainer from '@/_components/ChatContainer';
-import Sidebar from '@/_components/Sidebar';
-import { useChatStore } from '@/store/useChatStore';
-import { MessageSquare } from 'lucide-react';
-import React from 'react';
+import ChatContainer from '@/_components/ChatContainer'
+import Sidebar from '@/_components/Sidebar'
+import { useChatStore } from '@/store/useChatStore'
+import { MessageSquareText } from 'lucide-react'
+import React from 'react'
 
 const Home: React.FC = () => {
-  const { selectedUser } = useChatStore();
+  const { selectedUser } = useChatStore()
 
   return (
-    <div className='flex h-screen bg-gradient-to-br from-gray-800 to-gray-900 text-white'>
+    <main className='flex h-screen overflow-hidden bg-[#eef1f6] text-slate-950'>
       <Sidebar />
-      <div className='flex-1 relative overflow-hidden'>
-        <div className='fixed top-20 right-20 w-32 h-32 bg-amber-500/10 rounded-full blur-xl pointer-events-none -z-10'></div>
-        <div className='fixed bottom-20 left-20 w-24 h-24 bg-blue-500/10 rounded-full blur-xl pointer-events-none -z-10'></div>
+      <section className='min-w-0 flex-1 p-3 md:p-4'>
         {selectedUser ? (
           <ChatContainer />
         ) : (
-          <div className='text-center flex flex-col items-center justify-center h-full p-4'>
-            <div className='w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ff4e50] to-[#f9d423] flex items-center justify-center transition-all duration-300 shadow-lg shadow-gray-800/30 group-hover:shadow-gray-900/50 group-hover:scale-105 animate-bounce mb-4'>
-              <MessageSquare className='w-10 h-10 text-white' />
+          <div className='flex h-full items-center justify-center rounded-lg border border-slate-200 bg-white'>
+            <div className='max-w-sm px-6 text-center'>
+              <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-950 text-white'>
+                <MessageSquareText className='h-7 w-7' />
+              </div>
+              <h1 className='mt-5 text-2xl font-semibold tracking-normal text-slate-950'>Select a conversation</h1>
+              <p className='mt-2 text-sm leading-6 text-slate-500'>
+                Choose a person from the sidebar to view messages, see presence, and send realtime updates.
+              </p>
             </div>
-            <h1 className='text-4xl font-bold mb-2'>Welcome to MessageHub!</h1>
-            <p className='text-gray-300'>Select a conversation to start chatting</p>
           </div>
         )}
-      </div>
-    </div>
-  );
-};
+      </section>
+    </main>
+  )
+}
 
-export default Home;
+export default Home

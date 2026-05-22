@@ -1,7 +1,8 @@
 import { Request, Response } from "express"
 import bcrypt from "bcryptjs"
-import User from "../models/user.model";
 import generateJWTandSetCookie from "../utils/generateJWT&SetCookie";
+import { prisma } from "../db/prisma";
+import { toClientUser } from "../utils/apiMappers";
 
 export const login = async (req: Request, res: Response) => {
     try {
@@ -12,7 +13,11 @@ export const login = async (req: Request, res: Response) => {
             })
         }
 
-        const user = await User.findOne({ email })
+        const user = await prisma.user.findUnique({
+            where: {
+                email
+            }
+        })
 
         if (!user) {
             return res.status(400).json({
@@ -20,7 +25,7 @@ export const login = async (req: Request, res: Response) => {
             })
         }
 
-        const isPasswordCorrect = await bcrypt.compare(password, user.password);
+        const isPasswordCorrect = await bcrypt.compare(password, user.passwordHash);
 
         if (!isPasswordCorrect) {
             return res.status(400).json({
@@ -28,14 +33,9 @@ export const login = async (req: Request, res: Response) => {
             })
         }
 
-        generateJWTandSetCookie(user._id.toString(), res);
+        generateJWTandSetCookie(user.id, res);
 
-        res.status(200).json({
-            _id: user._id,
-            email: user.email,
-            fullName: user.fullName,
-            profilePic: user.profilePic
-        })
+        res.status(200).json(toClientUser(user))
 
     }
     catch(err) {

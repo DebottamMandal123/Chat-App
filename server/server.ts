@@ -1,21 +1,20 @@
 import express from "express"
-import dotenv from "dotenv"
+import http from "http"
 import cors from "cors"
 import cookieParser from "cookie-parser"
+import { env } from "./config/env"
+import { initSocketServer } from "./socket/socket"
 
 import authRoutes from "./routes/auth.route"
 import messageRoutes from "./routes/message.route"
 import userRoutes from "./routes/user.route"
 
-import connectDB from "./db/db";
-
-dotenv.config();
-
 const app = express();
-const PORT = process.env.PORT || 5000
+const httpServer = http.createServer(app);
+initSocketServer(httpServer);
 
 app.use(cors({
-    origin: "http://localhost:5173", 
+    origin: env.clientOrigin, 
     credentials: true,               
 }));
 
@@ -26,7 +25,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/message", messageRoutes);
 app.use("/api/user", userRoutes);
 
-app.listen(PORT, () => {
-    connectDB();
-    console.log(`You are listening on port ${PORT}`) 
+httpServer.listen(env.port, () => {
+    console.log(`You are listening on port ${env.port}`) 
 })

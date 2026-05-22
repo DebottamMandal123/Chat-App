@@ -1,11 +1,13 @@
 import { Request, Response } from 'express';
 import bcrypt from "bcryptjs"
-import User from '../models/user.model';
 import generateJWTandSetCookie from '../utils/generateJWT&SetCookie';
+import { prisma } from '../db/prisma';
+import { toClientUser } from '../utils/apiMappers';
+import { normalizePhoneNumber } from '../utils/phone';
 
 export const signup = async (req: Request, res: Response) => {
     try {
-        const { email, fullName, password, confirmPassword } = req.body 
+        const { email, fullName, phoneNumber, password, confirmPassword } = req.body 
 
         if (!email || !fullName || !password || !confirmPassword) {
             return res.status(400).json({
@@ -13,7 +15,7 @@ export const signup = async (req: Request, res: Response) => {
             })
         }
 
-        if (password < 6) {
+        if (password.length < 6) {
             return res.status(400).json({
                 message: "Password must be at least 6 characters"
             })
@@ -25,7 +27,11 @@ export const signup = async (req: Request, res: Response) => {
             })
         }
 
-        const user = await User.findOne({ email })
+        const user = await prisma.user.findUnique({
+            where: {
+                email
+            }
+        })
 
         if (user) {
             return res.status(400).json({
@@ -33,25 +39,38 @@ export const signup = async (req: Request, res: Response) => {
             })
         } 
 
+        const normalizedPhoneNumber = phoneNumber ? normalizePhoneNumber(phoneNumber) : undefined;
+
+        if (normalizedPhoneNumber) {
+            const existingPhoneUser = await (prisma.user as any).findUnique({
+                where: {
+                    phoneNumber: normalizedPhoneNumber
+                }
+            })
+
+            if (existingPhoneUser) {
+                return res.status(400).json({
+                    message: "Phone number already exists"
+                })
+            }
+        }
+
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt)
 
-        const newUser = new User({
+        const newUser = await prisma.user.create({
+            data: {
             email,
+            phoneNumber: normalizedPhoneNumber,
             fullName,
-            password: hashedPassword
+            passwordHash: hashedPassword
+            } as any
         })
 
         if (newUser) {
-            generateJWTandSetCookie(newUser._id.toString(), res)
-            await newUser.save();
+            generateJWTandSetCookie(newUser.id, res)
 
-            res.status(200).json({
-                _id: newUser._id,
-                email: newUser.email,
-                fullName: newUser.fullName,
-                profilePic: newUser.profilePic
-            })
+            res.status(200).json(toClientUser(newUser))
         }
         else {
             return res.status(400).json({

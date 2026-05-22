@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken"
-import User from "../models/user.model";
 import { CustomRequest } from "../types/CustomReqest";
+import { env } from "../config/env";
+import { prisma } from "../db/prisma";
 
 export const protectRoute = async (req: CustomRequest, res: Response, next: NextFunction) => {
     try {
@@ -14,7 +15,7 @@ export const protectRoute = async (req: CustomRequest, res: Response, next: Next
             return;
         }
 
-        const JWT_SECRET_KEY = process.env.JWT_SECRET_KEY
+        const JWT_SECRET_KEY = env.jwtSecretKey
 
         if (!JWT_SECRET_KEY) {
             throw new Error("JWT_SECRET_KEY is not defined in the environmental variables")
@@ -29,7 +30,19 @@ export const protectRoute = async (req: CustomRequest, res: Response, next: Next
             return;
         }
 
-        const user = await User.findById(decoded.userID).select("-password");
+        const user = await prisma.user.findUnique({
+            where: {
+                id: decoded.userID
+            },
+            select: {
+                id: true,
+                email: true,
+                fullName: true,
+                profilePic: true,
+                createdAt: true,
+                updatedAt: true
+            }
+        });
 
         if (!user) {
             res.status(401).json({

@@ -1,11 +1,9 @@
 import { Request, Response } from "express"
 import cloudinary from "../utils/cloudinary";
-import User from "../models/user.model";
 import multer from "multer";
-
-interface CustomRequest extends Request {
-    user?: any;
-}
+import { CustomRequest } from "../types/CustomReqest";
+import { prisma } from "../db/prisma";
+import { toClientUser } from "../utils/apiMappers";
 
 const storage = multer.memoryStorage();
 const upload = multer({ 
@@ -26,7 +24,7 @@ export const uploadMiddleware = upload.single('profilePic');
 
 export const updateProfile = async (req: CustomRequest, res: Response) => {
     try {
-        const userId = req.user._id
+        const userId = req.user!.id
 
         if (!req.file) {
             return res.status(401).json({
@@ -36,14 +34,17 @@ export const updateProfile = async (req: CustomRequest, res: Response) => {
 
         const profilePic = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
         const uploadedProfilePic = await cloudinary.uploader.upload(profilePic)
-        const updateUser = await User.findByIdAndUpdate(userId, {
-            profilePic: uploadedProfilePic.secure_url
-        }, {
-            new: true
+        const updateUser = await prisma.user.update({
+            where: {
+                id: userId
+            },
+            data: {
+                profilePic: uploadedProfilePic.secure_url
+            }
         })
 
         res.status(200).json({
-            updatedUser: updateUser
+            updatedUser: toClientUser(updateUser)
         })
     }
     catch(err) {

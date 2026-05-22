@@ -1,34 +1,46 @@
-import { useChatStore } from '@/store/useChatStore';
-import { MoreVertical, Search } from 'lucide-react';
+import { useChatStore } from '@/store/useChatStore'
+import { Info, MoreHorizontal, Search } from 'lucide-react'
 import React from 'react'
 
 const ChatHeader: React.FC = () => {
-  const { selectedUser } = useChatStore();
+  const { selectedUser, onlineUserIds, typingUserIds } = useChatStore()
 
-  if (!selectedUser) return null;
+  if (!selectedUser) return null
+
+  const isOnline = onlineUserIds.includes(selectedUser._id)
+  const isTyping = typingUserIds.includes(selectedUser._id)
+
   return (
-    <div className='flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700 shadow-md'>
-      <div className='flex items-center'>
-        <img
-          src={selectedUser.profilePic}
-          alt={selectedUser.fullName}
-          className='w-10 h-10 rounded-full mr-3 object-cover border-2 border-amber-500'
-        />
-        <div>
-          <h2 className='text-xl font-bold text-gray-100'>{selectedUser.fullName}</h2>
-          <p className='text-gray-400 text-sm'>Online</p>
+    <header className='flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 py-4'>
+      <div className='flex min-w-0 items-center gap-3'>
+        <div className='relative h-11 w-11 shrink-0'>
+          <img
+            src={selectedUser.profilePic || '/avatar.png'}
+            alt={selectedUser.fullName}
+            className='h-11 w-11 rounded-lg object-cover'
+          />
+          <span className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+        </div>
+        <div className='min-w-0'>
+          <h2 className='truncate text-base font-semibold text-slate-950'>{selectedUser.fullName}</h2>
+          <p className={isTyping ? 'text-sm text-amber-600' : isOnline ? 'text-sm text-emerald-600' : 'text-sm text-slate-400'}>
+            {isTyping ? 'Typing...' : isOnline ? 'Online' : 'Offline'}
+          </p>
         </div>
       </div>
-      <div className='flex items-center space-x-4'>
-        <button className='p-2 rounded-full hover:bg-gray-700 transition-colors text-gray-400 hover:text-amber-400'>
-          <Search className='w-5 h-5' />
+      <div className='flex items-center gap-1'>
+        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Search messages'>
+          <Search className='h-5 w-5' />
         </button>
-        <button className='p-2 rounded-full hover:bg-gray-700 transition-colors text-gray-400 hover:text-amber-400'>
-          <MoreVertical className='w-5 h-5' />
+        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Conversation details'>
+          <Info className='h-5 w-5' />
+        </button>
+        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='More options'>
+          <MoreHorizontal className='h-5 w-5' />
         </button>
       </div>
-    </div>
-  );
-};
+    </header>
+  )
+}
 
 export default ChatHeader
