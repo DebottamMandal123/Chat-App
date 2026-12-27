@@ -49,6 +49,27 @@ describe("useChatStore invariants", () => {
     expect(useChatStore.getState().isMessagesLoading).toBe(false);
   });
 
+  it("ignores stale getMessages responses when switching conversations quickly", async () => {
+    let resolveFirst!: (value: { data: Message[] }) => void;
+    let resolveSecond!: (value: { data: Message[] }) => void;
+
+    mockApiGet
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve; }));
+
+    const { useChatStore } = await import("./useChatStore");
+    const firstReq = useChatStore.getState().getMessages("alice");
+    const secondReq = useChatStore.getState().getMessages("bob");
+
+    resolveSecond({ data: [makeMessage({ _id: "bob_msg", text: "from bob" })] });
+    await secondReq;
+
+    resolveFirst({ data: [makeMessage({ _id: "alice_msg", text: "from alice" })] });
+    await firstReq;
+
+    expect(useChatStore.getState().messages.map((m) => m._id)).toEqual(["bob_msg"]);
+  });
+
   it("deduplicates incoming messages matching _id or clientMessageId", async () => {
     const { mergeIncomingMessage } = await import("./useChatStore");
     const pending = makeMessage({ _id: "client_1", clientMessageId: "client_1", status: "sending" });

@@ -34,7 +34,17 @@ const Signup: React.FC = () => {
       return
     }
 
-    await signup({ fullName, email, phoneNumber, password, confirmPassword })
+    try {
+      await signup({
+        fullName,
+        email,
+        phoneNumber: phoneNumber.trim() || undefined,
+        password,
+        confirmPassword,
+      })
+    } catch {
+      // Error toast is handled in useAuthStore
+    }
   }
 
   const handleGoogleSignIn = () => {

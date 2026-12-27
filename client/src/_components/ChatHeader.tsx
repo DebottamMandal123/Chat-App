@@ -29,13 +29,13 @@ const ChatHeader: React.FC = () => {
         </div>
       </div>
       <div className='flex items-center gap-1'>
-        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Search messages'>
+        <button type='button' disabled className='cursor-not-allowed rounded-lg p-2 text-slate-300' title='Message search coming soon' aria-label='Search messages (coming soon)'>
           <Search className='h-5 w-5' />
         </button>
-        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Conversation details'>
+        <button type='button' disabled className='cursor-not-allowed rounded-lg p-2 text-slate-300' title='Conversation details coming soon' aria-label='Conversation details (coming soon)'>
           <Info className='h-5 w-5' />
         </button>
-        <button className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='More options'>
+        <button type='button' disabled className='cursor-not-allowed rounded-lg p-2 text-slate-300' title='More options coming soon' aria-label='More options (coming soon)'>
           <MoreHorizontal className='h-5 w-5' />
         </button>
       </div>

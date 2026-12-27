@@ -21,7 +21,11 @@ const Login: React.FC = () => {
       return
     }
 
-    await login({ email, password })
+    try {
+      await login({ email, password })
+    } catch {
+      // Error toast is handled in useAuthStore
+    }
   }
 
   const handleGoogleSignIn = () => {

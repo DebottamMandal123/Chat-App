@@ -1,7 +1,8 @@
 import { Image, Laugh, Paperclip, Send, SmilePlus } from 'lucide-react'
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useChatStore } from '@/store/useChatStore'
-import { uploadToCloudinary } from '@/lib/uploads'
+import { uploadToCloudinary, validateAttachmentFile } from '@/lib/uploads'
+import { getErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
 
 const ChatInput: React.FC = () => {
@@ -11,6 +12,19 @@ const ChatInput: React.FC = () => {
   const imageInputRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const { sendMessages, isSendingMessage, selectedUser, startTyping, stopTyping } = useChatStore()
+
+  useEffect(() => {
+    const activeUserId = selectedUser?._id
+    return () => {
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+      if (activeUserId) {
+        stopTyping(activeUserId)
+      }
+    }
+  }, [selectedUser?._id, stopTyping])
 
   const handleSendMessage = async () => {
     const text = message.trim()
@@ -25,23 +39,31 @@ const ChatInput: React.FC = () => {
   }
 
   const handleAttachment = async (file: File | undefined) => {
-    if (!file || isSendingMessage || isUploading) return;
+    if (!file || isSendingMessage || isUploading) return
+
+    const validationError = validateAttachmentFile(file)
+    if (validationError) {
+      toast(validationError)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      if (imageInputRef.current) imageInputRef.current.value = ''
+      return
+    }
 
     try {
-      setIsUploading(true);
-      const attachment = await uploadToCloudinary(file);
+      setIsUploading(true)
+      const attachment = await uploadToCloudinary(file)
       await sendMessages({
         text: message.trim() || undefined,
         attachments: [attachment],
-      });
-      setMessage('');
+      })
+      setMessage('')
     } catch (error) {
-      console.error(error);
-      toast('Upload failed. Please try again.');
+      console.error(error)
+      toast(getErrorMessage(error, 'Upload failed. Please try again.'))
     } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      if (imageInputRef.current) imageInputRef.current.value = '';
+      setIsUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      if (imageInputRef.current) imageInputRef.current.value = ''
     }
   }
 
@@ -78,8 +100,8 @@ const ChatInput: React.FC = () => {
           <button type='button' onClick={() => imageInputRef.current?.click()} className='rounded-md p-2 text-slate-500 hover:bg-white hover:text-slate-950' aria-label='Add image'>
             <Image className='h-5 w-5' />
           </button>
-          <input ref={fileInputRef} type='file' className='hidden' onChange={(e) => handleAttachment(e.target.files?.[0])} />
-          <input ref={imageInputRef} type='file' accept='image/*' className='hidden' onChange={(e) => handleAttachment(e.target.files?.[0])} />
+          <input ref={fileInputRef} type='file' accept='image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain' className='hidden' onChange={(e) => handleAttachment(e.target.files?.[0])} />
+          <input ref={imageInputRef} type='file' accept='image/jpeg,image/png,image/gif,image/webp' className='hidden' onChange={(e) => handleAttachment(e.target.files?.[0])} />
         </div>
 
         <div className='relative min-w-0 flex-1'>
@@ -93,10 +115,10 @@ const ChatInput: React.FC = () => {
             rows={1}
           />
           <div className='absolute right-2 top-1.5 flex items-center gap-1'>
-            <button className='rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Add emoji'>
+            <button type='button' disabled className='cursor-not-allowed rounded-md p-2 text-slate-300' title='Emoji picker coming soon' aria-label='Add emoji (coming soon)'>
               <SmilePlus className='h-5 w-5' />
             </button>
-            <button className='rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950' aria-label='Add GIF'>
+            <button type='button' disabled className='cursor-not-allowed rounded-md p-2 text-slate-300' title='GIF picker coming soon' aria-label='Add GIF (coming soon)'>
               <Laugh className='h-5 w-5' />
             </button>
           </div>
