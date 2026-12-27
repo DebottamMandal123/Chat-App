@@ -25,3 +25,33 @@ export const env = {
 };
 
 export const isProduction = env.nodeEnv === "production";
+
+export const assertRequiredEnv = () => {
+  const missing: string[] = [];
+
+  if (!env.databaseUrl?.trim()) missing.push("DATABASE_URL");
+  if (!env.jwtSecretKey?.trim()) missing.push("JWT_SECRET_KEY");
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
+  }
+};
+
+export const requireCloudinaryEnv = () => {
+  const { cloudName, apiKey, apiSecret } = env.cloudinary;
+  const missing: string[] = [];
+
+  if (!cloudName?.trim()) missing.push("CLOUDINARY_CLOUD_NAME");
+  if (!apiKey?.trim()) missing.push("CLOUDINARY_API_KEY");
+  if (!apiSecret?.trim()) missing.push("CLOUDINARY_API_SECRET");
+
+  if (missing.length > 0) {
+    throw new Error(`Missing Cloudinary environment variables: ${missing.join(", ")}`);
+  }
+
+  return {
+    cloudName: cloudName!,
+    apiKey: apiKey!,
+    apiSecret: apiSecret!,
+  };
+};

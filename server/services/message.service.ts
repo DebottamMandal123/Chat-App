@@ -1,5 +1,7 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma";
 import { toClientMessage } from "../utils/apiMappers";
+import { AppError, isPrismaUniqueViolation } from "../utils/errors";
 import { findOrCreateDirectConversation } from "./conversation.service";
 
 export type MessageAttachmentInput = {
@@ -24,6 +26,27 @@ type CreateDirectMessageInput = {
   attachments?: MessageAttachmentInput[];
 };
 
+const messageInclude = {
+  attachments: true,
+  conversation: {
+    include: {
+      members: true,
+    },
+  },
+} satisfies Prisma.MessageInclude;
+
+const findMessageByClientId = (clientMessageId: string) =>
+  prisma.message.findUnique({
+    where: { clientMessageId },
+    include: messageInclude,
+  });
+
+const ensureOwnership = (existingSenderId: string, senderId: string) => {
+  if (existingSenderId !== senderId) {
+    throw new AppError(409, "clientMessageId already belongs to another user");
+  }
+};
+
 export const createDirectMessage = async ({
   senderId,
   receiverId,
@@ -32,7 +55,7 @@ export const createDirectMessage = async ({
   attachments = [],
 }: CreateDirectMessageInput) => {
   if (!text?.trim() && attachments.length === 0) {
-    throw new Error("Message text or attachment is required");
+    throw new AppError(400, "Message text or attachment is required");
   }
 
   const receiver = await prisma.user.findUnique({
@@ -45,64 +68,58 @@ export const createDirectMessage = async ({
   });
 
   if (!receiver) {
-    throw new Error("Receiver not found");
+    throw new AppError(404, "Receiver not found");
   }
 
   if (clientMessageId) {
-    const existingMessage = await (prisma.message as any).findUnique({
-      where: {
-        clientMessageId,
-      },
-      include: {
-        attachments: true,
-        conversation: {
-          include: {
-            members: true,
-          },
-        },
-      },
-    });
+    const existingMessage = await findMessageByClientId(clientMessageId);
 
     if (existingMessage) {
-      return toClientMessage(existingMessage as any, senderId);
+      ensureOwnership(existingMessage.senderId, senderId);
+      return toClientMessage(existingMessage, senderId);
     }
   }
 
   const conversation = await findOrCreateDirectConversation(senderId, receiverId);
 
-  const newMessage = await (prisma.message as any).create({
-    data: {
-      clientMessageId,
-      conversationId: conversation.id,
-      senderId,
-      text: text?.trim() || null,
-      attachments: attachments.length
-        ? {
-            create: attachments.map((attachment) => ({
-              type: attachment.type,
-              url: attachment.url,
-              provider: attachment.provider,
-              providerAssetId: attachment.providerAssetId,
-              format: attachment.format,
-              resourceType: attachment.resourceType,
-              originalName: attachment.originalName,
-              width: attachment.width,
-              height: attachment.height,
-              sizeBytes: attachment.sizeBytes,
-              metadata: attachment.metadata,
-            })) as any,
-          }
-        : undefined,
-    },
-    include: {
-      attachments: true,
-      conversation: {
-        include: {
-          members: true,
-        },
+  let newMessage;
+  try {
+    newMessage = await prisma.message.create({
+      data: {
+        clientMessageId,
+        conversationId: conversation.id,
+        senderId,
+        text: text?.trim() || null,
+        attachments: attachments.length
+          ? {
+              create: attachments.map((attachment) => ({
+                type: attachment.type,
+                url: attachment.url,
+                provider: attachment.provider,
+                providerAssetId: attachment.providerAssetId,
+                format: attachment.format,
+                resourceType: attachment.resourceType,
+                originalName: attachment.originalName,
+                width: attachment.width,
+                height: attachment.height,
+                sizeBytes: attachment.sizeBytes,
+                metadata: attachment.metadata as Prisma.InputJsonValue | undefined,
+              })),
+            }
+          : undefined,
       },
-    },
-  });
+      include: messageInclude,
+    });
+  } catch (err) {
+    if (clientMessageId && isPrismaUniqueViolation(err)) {
+      const existingMessage = await findMessageByClientId(clientMessageId);
+      if (existingMessage) {
+        ensureOwnership(existingMessage.senderId, senderId);
+        return toClientMessage(existingMessage, senderId);
+      }
+    }
+    throw err;
+  }
 
   await prisma.conversation.update({
     where: {
@@ -113,5 +130,5 @@ export const createDirectMessage = async ({
     },
   });
 
-  return toClientMessage(newMessage as any, senderId);
+  return toClientMessage(newMessage, senderId);
 };

@@ -2,7 +2,8 @@ import { Server } from "socket.io";
 import type { Server as HttpServer } from "http";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../config/env";
-import { createDirectMessage, MessageAttachmentInput } from "../services/message.service";
+import { createDirectMessage } from "../services/message.service";
+import { socketSendMessageSchema, socketTypingSchema } from "../utils/validation";
 
 let io: Server | null = null;
 
@@ -41,15 +42,10 @@ const getUserIdFromCookie = (cookieHeader?: string) => {
 
   if (!token) return null;
 
-  const decoded = jwt.verify(token, env.jwtSecretKey) as JwtPayload;
-  return typeof decoded === "string" ? null : decoded.userID;
-};
-
-type SendMessagePayload = {
-  receiverId?: string;
-  text?: string;
-  clientMessageId?: string;
-  attachments?: MessageAttachmentInput[];
+  const decoded = jwt.verify(token, env.jwtSecretKey) as JwtPayload | string;
+  return typeof decoded === "string" || typeof decoded.userID !== "string"
+    ? null
+    : decoded.userID;
 };
 
 export const initSocketServer = (httpServer: HttpServer) => {
@@ -83,33 +79,40 @@ export const initSocketServer = (httpServer: HttpServer) => {
     socket.join(`user:${userId}`);
     io?.emit("presence:online-users", getOnlineUserIds());
 
-    socket.on("typing:start", ({ receiverId }: { receiverId?: string }) => {
-      if (!receiverId) return;
-      socket.to(`user:${receiverId}`).emit("typing:start", { senderId: userId });
+    socket.on("typing:start", (payload: unknown) => {
+      const parsed = socketTypingSchema.safeParse(payload);
+      if (!parsed.success) return;
+      socket.to(`user:${parsed.data.receiverId}`).emit("typing:start", { senderId: userId });
     });
 
-    socket.on("typing:stop", ({ receiverId }: { receiverId?: string }) => {
-      if (!receiverId) return;
-      socket.to(`user:${receiverId}`).emit("typing:stop", { senderId: userId });
+    socket.on("typing:stop", (payload: unknown) => {
+      const parsed = socketTypingSchema.safeParse(payload);
+      if (!parsed.success) return;
+      socket.to(`user:${parsed.data.receiverId}`).emit("typing:stop", { senderId: userId });
     });
 
-    socket.on("message:send", async (payload: SendMessagePayload, ack?: (response: unknown) => void) => {
+    socket.on("message:send", async (payload: unknown, ack?: (response: unknown) => void) => {
+      const parsed = socketSendMessageSchema.safeParse(payload);
+
+      if (!parsed.success) {
+        ack?.({
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? "Invalid message payload",
+        });
+        return;
+      }
+
       try {
-        if (!payload.receiverId) {
-          ack?.({ ok: false, error: "Receiver is required" });
-          return;
-        }
-
         const message = await createDirectMessage({
           senderId: userId,
-          receiverId: payload.receiverId,
-          text: payload.text,
-          clientMessageId: payload.clientMessageId,
-          attachments: payload.attachments,
+          receiverId: parsed.data.receiverId,
+          text: parsed.data.text,
+          clientMessageId: parsed.data.clientMessageId,
+          attachments: parsed.data.attachments,
         });
 
         ack?.({ ok: true, message });
-        socket.to(`user:${payload.receiverId}`).emit("message:new", message);
+        socket.to(`user:${parsed.data.receiverId}`).emit("message:new", message);
       } catch (error) {
         ack?.({
           ok: false,
