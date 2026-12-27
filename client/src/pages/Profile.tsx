@@ -1,11 +1,15 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CameraIcon, Loader2, MailIcon, ShieldCheck, UserIcon } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
+import { validateProfileImageFile } from '@/lib/uploads'
 import moment from 'moment'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 
 const Profile: React.FC = () => {
+  const navigate = useNavigate()
   const { authUser, isUpdatingProfile, updateProfile } = useAuthStore()
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
 
@@ -13,6 +17,13 @@ const Profile: React.FC = () => {
     const file = e.target.files?.[0]
 
     if (!file) return
+
+    const validationError = validateProfileImageFile(file)
+    if (validationError) {
+      toast(validationError)
+      e.target.value = ''
+      return
+    }
 
     const reader = new FileReader()
     reader.readAsDataURL(file)
@@ -22,6 +33,7 @@ const Profile: React.FC = () => {
     profilePic.append('profilePic', file)
 
     await updateProfile(profilePic)
+    e.target.value = ''
   }
 
   return (
@@ -32,7 +44,7 @@ const Profile: React.FC = () => {
             <h1 className='text-xl font-semibold text-slate-950'>Profile</h1>
             <p className='mt-1 text-sm text-slate-500'>Manage your identity inside MessageHub.</p>
           </div>
-          <Button onClick={() => window.location.href = '/'} className='h-10 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'>
+          <Button onClick={() => navigate('/')} className='h-10 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'>
             <ArrowLeft className='mr-2 h-4 w-4' />
             Back
           </Button>
@@ -53,7 +65,7 @@ const Profile: React.FC = () => {
                 type='file'
                 id='avatar-upload'
                 className='hidden'
-                accept='image/*'
+                accept='image/jpeg,image/png,image/gif,image/webp'
                 onChange={handleUploadProfile}
                 disabled={isUpdatingProfile}
               />

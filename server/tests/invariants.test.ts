@@ -39,11 +39,34 @@ describe("auth, health, and message invariants", () => {
     mockConversationUpdate.mockReset();
   });
 
-  it("returns 200 ok on /health", async () => {
+  it("returns 200 ok on /health with hardening headers and 404 JSON on unknown routes", async () => {
     const { createApp } = await import("../app");
-    const res = await request(createApp()).get("/health");
+    const app = createApp();
+    const res = await request(app).get("/health");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok" });
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+
+    const notFound = await request(app).get("/api/does-not-exist");
+    expect(notFound.status).toBe(404);
+    expect(notFound.body).toEqual({ message: "Route not found" });
+  });
+
+  it("strips phoneNumber from directory user responses", async () => {
+    const { toDirectoryUser } = await import("../utils/apiMappers");
+    const now = new Date("2026-01-01T00:00:00.000Z");
+    const result = toDirectoryUser({
+      id: "u1",
+      email: "a@example.com",
+      fullName: "Alice",
+      profilePic: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(result.phoneNumber).toBe("");
+    expect(result.email).toBe("a@example.com");
   });
 
   it("returns 401 when auth cookie is missing", async () => {

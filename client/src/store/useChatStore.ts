@@ -53,6 +53,7 @@ interface ChatStore {
   isUsersLoading: boolean;
   isMessagesLoading: boolean;
   isSendingMessage: boolean;
+  isPhoneFiltered: boolean;
   onlineUserIds: string[];
   typingUserIds: string[];
 
@@ -66,6 +67,8 @@ interface ChatStore {
   stopTyping: (receiverId: string) => void;
   setSelectedUser: (user: User | null) => void;
 }
+
+let latestMessagesRequestId = 0;
 
 export const mergeIncomingMessage = (messages: Message[], incoming: Message): Message[] => {
   const existingIndex = messages.findIndex(
@@ -88,6 +91,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   isUsersLoading: false,
   isMessagesLoading: false,
   isSendingMessage: false,
+  isPhoneFiltered: false,
   onlineUserIds: [],
   typingUserIds: [],
 
@@ -95,7 +99,7 @@ export const useChatStore = create<ChatStore>((set) => ({
     set({ isUsersLoading: true });
     try {
       const res = await api.get<User[]>("/user/users");
-      set({ users: res.data });
+      set({ users: res.data, isPhoneFiltered: false });
     } catch (err: unknown) {
       console.error("Error in fetching users ", err);
       toast(getErrorMessage(err));
@@ -108,7 +112,7 @@ export const useChatStore = create<ChatStore>((set) => ({
     set({ isUsersLoading: true });
     try {
       const res = await api.post<User[]>("/user/contacts/lookup", { phoneNumbers });
-      set({ users: res.data });
+      set({ users: res.data, isPhoneFiltered: true });
       toast(`${res.data.length} contact${res.data.length === 1 ? "" : "s"} found on MessageHub`);
     } catch (err: unknown) {
       console.error("Error in looking up contacts ", err);
@@ -119,17 +123,24 @@ export const useChatStore = create<ChatStore>((set) => ({
   },
 
   getMessages: async (userId: string) => {
+    const requestId = ++latestMessagesRequestId;
     set({ isMessagesLoading: true });
     try {
       const res = await api.get<Message[]>(`/message/${userId}`);
-      set({ messages: res.data });
+      if (requestId === latestMessagesRequestId) {
+        set({ messages: res.data });
+      }
       return res.data;
     } catch (err: unknown) {
       console.error("Error in fetching messages ", err);
-      toast(getErrorMessage(err));
+      if (requestId === latestMessagesRequestId) {
+        toast(getErrorMessage(err));
+      }
       return [];
     } finally {
-      set({ isMessagesLoading: false });
+      if (requestId === latestMessagesRequestId) {
+        set({ isMessagesLoading: false });
+      }
     }
   },
 

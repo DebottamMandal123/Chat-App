@@ -47,6 +47,16 @@ export const toClientUser = (user: DbUser) => ({
   updatedAt: user.updatedAt.toISOString(),
 });
 
+export const toDirectoryUser = (user: Omit<DbUser, "phoneNumber">) => ({
+  _id: user.id,
+  email: user.email,
+  phoneNumber: "",
+  fullName: user.fullName,
+  profilePic: user.profilePic ?? "",
+  createdAt: user.createdAt.toISOString(),
+  updatedAt: user.updatedAt.toISOString(),
+});
+
 export const toClientMessage = (message: DbMessage, currentUserId?: string) => {
   const receiverId =
     message.conversation.members.find((member) => member.userId !== message.senderId)

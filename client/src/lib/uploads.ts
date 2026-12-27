@@ -1,5 +1,47 @@
 import api from "@/lib/api";
 
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_PROFILE_BYTES = 5 * 1024 * 1024;
+
+export const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+  "text/plain",
+]);
+
+export const isSafeHttpUrl = (url: string | undefined): url is string => {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+export const validateAttachmentFile = (file: File): string | null => {
+  if (!ALLOWED_ATTACHMENT_MIME_TYPES.has(file.type)) {
+    return `Unsupported file type: ${file.type || "unknown"}`;
+  }
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    return "File size must be 10 MB or smaller";
+  }
+  return null;
+};
+
+export const validateProfileImageFile = (file: File): string | null => {
+  if (!file.type.startsWith("image/")) {
+    return "Only image files are allowed for profile pictures";
+  }
+  if (file.size > MAX_PROFILE_BYTES) {
+    return "Profile picture must be 5 MB or smaller";
+  }
+  return null;
+};
+
 export type UploadedAttachment = {
   type: "IMAGE" | "FILE";
   url: string;
@@ -32,6 +74,11 @@ type CloudinaryUploadResponse = {
 };
 
 export const uploadToCloudinary = async (file: File): Promise<UploadedAttachment> => {
+  const validationError = validateAttachmentFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
   const signatureResponse = await api.post<CloudinarySignature>("/message/upload-signature");
   const signature = signatureResponse.data;
 

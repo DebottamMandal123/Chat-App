@@ -18,6 +18,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    (err as { type?: unknown }).type === "entity.too.large"
+  ) {
+    res.status(413).json({ message: "Request payload too large" });
+    return;
+  }
+
+  if (
     err instanceof SyntaxError &&
     typeof err === "object" &&
     "status" in err &&

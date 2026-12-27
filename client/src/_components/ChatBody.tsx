@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from '@/lib/uploads'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useChatStore } from '@/store/useChatStore'
 import { FileText } from 'lucide-react'
@@ -43,8 +44,9 @@ const ChatBody: React.FC = () => {
         <div className='space-y-4'>
           {messages.map((message) => {
             const isMine = message.senderId === authUser?._id || message.status === 'sending' || message.status === 'failed'
-            const imageUrl = message.image ?? message.attachments?.find((attachment) => attachment.type === 'IMAGE')?.url
-            const fileAttachments = message.attachments?.filter((attachment) => attachment.type === 'FILE') ?? []
+            const rawImageUrl = message.image ?? message.attachments?.find((attachment) => attachment.type === 'IMAGE')?.url
+            const imageUrl = isSafeHttpUrl(rawImageUrl) ? rawImageUrl : undefined
+            const fileAttachments = message.attachments?.filter((attachment) => attachment.type === 'FILE' && isSafeHttpUrl(attachment.url)) ?? []
 
             return (
               <div key={message._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
@@ -64,7 +66,7 @@ const ChatBody: React.FC = () => {
                         className={`mt-2 flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${isMine ? 'border-white/20 bg-white/10 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}`}
                       >
                         <FileText className='h-4 w-4 shrink-0' />
-                        <span className='truncate'>{metadata?.originalName ?? 'Attachment'}</span>
+                        <span className='truncate'>{metadata?.originalName ?? attachment.originalName ?? 'Attachment'}</span>
                       </a>
                     )
                   })}

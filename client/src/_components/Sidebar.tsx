@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Contact, LogOut, MessageSquare, Search, Settings, User, UserPlus, X } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useChatStore, type User as ChatUser } from '@/store/useChatStore'
@@ -39,8 +40,9 @@ const ContactItem = ({
 )
 
 const Sidebar: React.FC = () => {
+  const navigate = useNavigate()
   const { authUser, logout } = useAuthStore()
-  const { users, getUsers, lookupContactsByPhoneNumbers, isUsersLoading, selectedUser, setSelectedUser, onlineUserIds } = useChatStore()
+  const { users, getUsers, lookupContactsByPhoneNumbers, isUsersLoading, isPhoneFiltered, selectedUser, setSelectedUser, onlineUserIds } = useChatStore()
   const [showLogoutDialog, setShowLogoutDialog] = useState(false)
   const [showContactsDialog, setShowContactsDialog] = useState(false)
   const [phoneNumbersText, setPhoneNumbersText] = useState('')
@@ -67,6 +69,8 @@ const Sidebar: React.FC = () => {
       .map((value) => value.trim())
       .filter(Boolean)
 
+    if (phoneNumbers.length === 0) return
+
     await lookupContactsByPhoneNumbers(phoneNumbers)
     setShowContactsDialog(false)
   }
@@ -87,7 +91,7 @@ const Sidebar: React.FC = () => {
               <p className='text-xs text-slate-500'>1-to-1 chat</p>
             </div>
           </div>
-          <button onClick={() => window.location.href = '/profile'} className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 max-md:hidden' aria-label='Open profile'>
+          <button onClick={() => navigate('/profile')} className='rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 max-md:hidden' aria-label='Open profile'>
             <Settings className='h-5 w-5' />
           </button>
         </div>
@@ -103,10 +107,17 @@ const Sidebar: React.FC = () => {
             className='h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none transition focus:border-slate-400 focus:bg-white'
           />
         </div>
-        <button onClick={() => setShowContactsDialog(true)} className='mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 max-md:hidden'>
-          <Contact className='h-4 w-4' />
-          Find phone contacts
-        </button>
+        <div className='mt-3 flex gap-2 max-md:hidden'>
+          <button onClick={() => setShowContactsDialog(true)} className='flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50'>
+            <Contact className='h-4 w-4' />
+            Find phone contacts
+          </button>
+          {isPhoneFiltered && (
+            <button onClick={() => getUsers()} className='h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100'>
+              Show all
+            </button>
+          )}
+        </div>
       </div>
 
       <div className='min-h-0 flex-1 overflow-y-auto p-3'>
@@ -129,9 +140,11 @@ const Sidebar: React.FC = () => {
             <div className='mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-white text-slate-500'>
               <UserPlus className='h-5 w-5' />
             </div>
-            <p className='mt-3 text-sm font-semibold text-slate-700'>No people yet</p>
+            <p className='mt-3 text-sm font-semibold text-slate-700'>{isPhoneFiltered ? 'No matching contacts' : 'No people yet'}</p>
             <p className='mt-1 text-xs leading-5 text-slate-500'>
-              Create another account in a private window, or run the demo seed command to add test users.
+              {isPhoneFiltered
+                ? 'None of those phone numbers matched an account.'
+                : 'Create another account in a private window, or run the demo seed command to add test users.'}
             </p>
           </div>
         ) : isEmptyBecauseSearch ? (
@@ -150,7 +163,7 @@ const Sidebar: React.FC = () => {
           </div>
         </div>
         <div className='grid grid-cols-2 gap-2 max-md:grid-cols-1'>
-          <button onClick={() => window.location.href = '/profile'} className='flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50' aria-label='Profile'>
+          <button onClick={() => navigate('/profile')} className='flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50' aria-label='Profile'>
             <User className='h-4 w-4' />
             <span className='max-md:hidden'>Profile</span>
           </button>
