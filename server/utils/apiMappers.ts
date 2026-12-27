@@ -26,6 +26,7 @@ type DbAttachment = {
 
 type DbMessage = {
   id: string;
+  clientMessageId?: string | null;
   senderId: string;
   text: string | null;
   createdAt: Date;
@@ -59,7 +60,7 @@ export const toClientMessage = (message: DbMessage, currentUserId?: string) => {
   return {
     _id: message.id,
     senderId: message.senderId,
-    clientMessageId: (message as { clientMessageId?: string | null }).clientMessageId ?? null,
+    clientMessageId: message.clientMessageId ?? null,
     receiverId,
     text: message.text ?? "",
     image: imageAttachment?.url,

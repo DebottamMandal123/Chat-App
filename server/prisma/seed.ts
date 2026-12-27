@@ -28,7 +28,7 @@ const main = async () => {
   const passwordHash = await bcrypt.hash("password123", 10);
 
   for (const user of demoUsers) {
-    await (prisma.user as any).upsert({
+    await prisma.user.upsert({
       where: {
         email: user.email,
       },

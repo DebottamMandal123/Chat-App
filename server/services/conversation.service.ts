@@ -1,4 +1,5 @@
 import { prisma } from "../db/prisma";
+import { isPrismaUniqueViolation } from "../utils/errors";
 
 const getDirectKey = (userAId: string, userBId: string) => [userAId, userBId].sort().join(":");
 
@@ -22,15 +23,25 @@ export const findOrCreateDirectConversation = async (userAId: string, userBId: s
     return existingConversation;
   }
 
-  return prisma.conversation.create({
-    data: {
-      directKey: getDirectKey(userAId, userBId),
-      members: {
-        create: [{ userId: userAId }, { userId: userBId }],
+  try {
+    return await prisma.conversation.create({
+      data: {
+        directKey: getDirectKey(userAId, userBId),
+        members: {
+          create: [{ userId: userAId }, { userId: userBId }],
+        },
       },
-    },
-    include: {
-      members: true,
-    },
-  });
+      include: {
+        members: true,
+      },
+    });
+  } catch (err) {
+    if (isPrismaUniqueViolation(err)) {
+      const winner = await findDirectConversation(userAId, userBId);
+      if (winner) {
+        return winner;
+      }
+    }
+    throw err;
+  }
 };
