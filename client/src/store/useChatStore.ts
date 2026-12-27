@@ -67,7 +67,7 @@ interface ChatStore {
   setSelectedUser: (user: User | null) => void;
 }
 
-const mergeIncomingMessage = (messages: Message[], incoming: Message): Message[] => {
+export const mergeIncomingMessage = (messages: Message[], incoming: Message): Message[] => {
   const existingIndex = messages.findIndex(
     (msg) =>
       msg._id === incoming._id ||
